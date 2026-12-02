@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -80,7 +81,7 @@ public:
     // Destructor
     virtual ~ColumnScan() = default;
 
-    auto init(SchemaReader*, std::vector<BaseColumnReader*> const&) -> void override {}
+    auto init(SchemaReader*, std::span<ColumnHandle const>) -> void override {}
 
     [[nodiscard]] auto filter(uint64_t cur_message) -> bool override;
 
