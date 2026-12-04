@@ -4,8 +4,9 @@
 #include <functional>
 #include <set>
 #include <string>
-#include <unordered_set>
 #include <vector>
+
+#include <absl/container/flat_hash_set.h>
 
 #include <clp/Defs.h>
 
@@ -20,8 +21,8 @@ public:
     explicit QueryVar(encoded_variable_t precise_non_dict_var);
     QueryVar(encoded_variable_t precise_dict_var, variable_dictionary_id_t var_dict_id);
     QueryVar(
-            std::unordered_set<encoded_variable_t> const& possible_dict_vars,
-            std::unordered_set<variable_dictionary_id_t> const& possible_var_dict_ids
+            absl::flat_hash_set<encoded_variable_t> possible_dict_vars,
+            absl::flat_hash_set<variable_dictionary_id_t> possible_var_dict_ids
     );
 
     // Methods
@@ -51,7 +52,7 @@ public:
 
     variable_dictionary_id_t get_var_dict_id() const { return m_var_dict_id; }
 
-    std::unordered_set<variable_dictionary_id_t> const& get_possible_var_dict_ids() const {
+    absl::flat_hash_set<variable_dictionary_id_t> const& get_possible_var_dict_ids() const {
         return m_possible_var_dict_ids;
     }
 
@@ -65,8 +66,8 @@ private:
     variable_dictionary_id_t m_var_dict_id{};
 
     // Only used if the variable is an imprecise dictionary variable
-    std::unordered_set<encoded_variable_t> m_possible_dict_vars;
-    std::unordered_set<variable_dictionary_id_t> m_possible_var_dict_ids;
+    absl::flat_hash_set<encoded_variable_t> m_possible_dict_vars;
+    absl::flat_hash_set<variable_dictionary_id_t> m_possible_var_dict_ids;
 };
 
 /**
@@ -97,14 +98,14 @@ public:
      * @param possible_var_dict_ids
      */
     void add_imprecise_dict_var(
-            std::unordered_set<encoded_variable_t> const& possible_dict_vars,
-            std::unordered_set<variable_dictionary_id_t> const& possible_var_dict_ids
+            absl::flat_hash_set<encoded_variable_t> possible_dict_vars,
+            absl::flat_hash_set<variable_dictionary_id_t> possible_var_dict_ids
     );
     /**
      * Add a set of possible logtypes to the subquery
      * @param logtype_ids
      */
-    void set_possible_logtypes(std::unordered_set<logtype_dictionary_id_t> const& logtype_ids);
+    void set_possible_logtypes(absl::flat_hash_set<logtype_dictionary_id_t> logtype_ids);
     void mark_wildcard_match_required();
 
     /**
@@ -126,7 +127,7 @@ public:
 
     size_t get_num_possible_logtypes() const { return m_possible_logtypes.size(); }
 
-    std::unordered_set<logtype_dictionary_id_t> const& get_possible_logtypes() const {
+    absl::flat_hash_set<logtype_dictionary_id_t> const& get_possible_logtypes() const {
         return m_possible_logtypes;
     }
 
@@ -156,7 +157,7 @@ public:
 
 private:
     // Variables
-    std::unordered_set<logtype_dictionary_id_t> m_possible_logtypes;
+    absl::flat_hash_set<logtype_dictionary_id_t> m_possible_logtypes;
     std::set<segment_id_t> m_ids_of_matching_segments;
     std::vector<QueryVar> m_vars;
     bool m_wildcard_match_required{false};

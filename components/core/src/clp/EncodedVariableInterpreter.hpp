@@ -5,8 +5,10 @@
 #include <string>
 #include <string_view>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
+#include <absl/container/flat_hash_set.h>
 #include <string_utils/string_utils.hpp>
 #include <ystdlib/error_handling/Result.hpp>
 
@@ -613,14 +615,15 @@ auto EncodedVariableInterpreter::encode_and_search_dictionary(
             return true;
         }
 
-        std::unordered_set<encoded_variable_t> encoded_vars;
-        std::unordered_set<variable_dictionary_id_t> var_dict_ids;
+        absl::flat_hash_set<encoded_variable_t> encoded_vars;
+        absl::flat_hash_set<variable_dictionary_id_t> var_dict_ids;
         encoded_vars.reserve(entries.size());
+        var_dict_ids.reserve(entries.size());
         for (auto const* entry : entries) {
             encoded_vars.emplace(encode_var_dict_id(entry->get_id()));
             var_dict_ids.emplace(entry->get_id());
         }
-        sub_query.add_imprecise_dict_var(encoded_vars, var_dict_ids);
+        sub_query.add_imprecise_dict_var(std::move(encoded_vars), std::move(var_dict_ids));
     }
 
     return true;
@@ -639,14 +642,16 @@ auto EncodedVariableInterpreter::wildcard_search_dictionary_and_get_encoded_matc
         return false;
     }
 
-    std::unordered_set<encoded_variable_t> encoded_vars;
-    std::unordered_set<variable_dictionary_id_t> var_dict_ids;
+    absl::flat_hash_set<encoded_variable_t> encoded_vars;
+    absl::flat_hash_set<variable_dictionary_id_t> var_dict_ids;
+    encoded_vars.reserve(var_dict_entries.size());
+    var_dict_ids.reserve(var_dict_entries.size());
     for (auto entry : var_dict_entries) {
         encoded_vars.emplace(encode_var_dict_id(entry->get_id()));
         var_dict_ids.emplace(entry->get_id());
     }
 
-    sub_query.add_imprecise_dict_var(encoded_vars, var_dict_ids);
+    sub_query.add_imprecise_dict_var(std::move(encoded_vars), std::move(var_dict_ids));
 
     return true;
 }

@@ -3,13 +3,14 @@
 #include <functional>
 #include <set>
 #include <string>
-#include <unordered_set>
+#include <utility>
+
+#include <absl/container/flat_hash_set.h>
 
 #include "Defs.h"
 
 using std::set;
 using std::string;
-using std::unordered_set;
 
 // Local function prototypes
 /**
@@ -47,8 +48,8 @@ QueryVar::QueryVar(encoded_variable_t precise_dict_var, variable_dictionary_id_t
 }
 
 QueryVar::QueryVar(
-        unordered_set<encoded_variable_t> const& possible_dict_vars,
-        unordered_set<variable_dictionary_id_t> const& possible_var_dict_ids
+        absl::flat_hash_set<encoded_variable_t> possible_dict_vars,
+        absl::flat_hash_set<variable_dictionary_id_t> possible_var_dict_ids
 ) {
     m_is_dict_var = true;
     if (possible_dict_vars.size() == 1) {
@@ -57,15 +58,15 @@ QueryVar::QueryVar(
         m_is_precise_var = true;
         m_var_dict_id = *possible_var_dict_ids.cbegin();
     } else {
-        m_possible_dict_vars = possible_dict_vars;
+        m_possible_dict_vars = std::move(possible_dict_vars);
         m_is_precise_var = false;
-        m_possible_var_dict_ids = possible_var_dict_ids;
+        m_possible_var_dict_ids = std::move(possible_var_dict_ids);
     }
 }
 
 bool QueryVar::matches(encoded_variable_t var) const {
     return (m_is_precise_var && m_precise_var == var)
-           || (!m_is_precise_var && m_possible_dict_vars.count(var) > 0);
+           || (!m_is_precise_var && m_possible_dict_vars.contains(var));
 }
 
 void QueryVar::remove_segments_that_dont_contain_dict_var(
@@ -105,14 +106,14 @@ SubQuery::add_dict_var(encoded_variable_t precise_dict_var, variable_dictionary_
 }
 
 void SubQuery::add_imprecise_dict_var(
-        unordered_set<encoded_variable_t> const& possible_dict_vars,
-        unordered_set<variable_dictionary_id_t> const& possible_var_dict_ids
+        absl::flat_hash_set<encoded_variable_t> possible_dict_vars,
+        absl::flat_hash_set<variable_dictionary_id_t> possible_var_dict_ids
 ) {
-    m_vars.emplace_back(possible_dict_vars, possible_var_dict_ids);
+    m_vars.emplace_back(std::move(possible_dict_vars), std::move(possible_var_dict_ids));
 }
 
-void SubQuery::set_possible_logtypes(unordered_set<logtype_dictionary_id_t> const& logtype_ids) {
-    m_possible_logtypes = logtype_ids;
+void SubQuery::set_possible_logtypes(absl::flat_hash_set<logtype_dictionary_id_t> logtype_ids) {
+    m_possible_logtypes = std::move(logtype_ids);
 }
 
 void SubQuery::mark_wildcard_match_required() {
@@ -152,7 +153,7 @@ void SubQuery::clear() {
 }
 
 bool SubQuery::matches_logtype(logtype_dictionary_id_t const logtype) const {
-    return m_possible_logtypes.count(logtype) > 0;
+    return m_possible_logtypes.contains(logtype);
 }
 
 Query::Query(

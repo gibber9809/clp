@@ -727,6 +727,7 @@ if(CLP_ENABLE_TESTS)
     target_link_libraries(unitTest
             PRIVATE
             absl::flat_hash_map
+            absl::flat_hash_set
             Boost::filesystem
             Boost::iostreams
             Boost::program_options

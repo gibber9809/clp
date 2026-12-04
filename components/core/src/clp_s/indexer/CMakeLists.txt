@@ -143,6 +143,7 @@ if(CLP_BUILD_EXECUTABLES)
         target_link_libraries(indexer
                 PRIVATE
                 absl::flat_hash_map
+                absl::flat_hash_set
                 Boost::program_options Boost::url
                 ${CURL_LIBRARIES}
                 clp::string_utils

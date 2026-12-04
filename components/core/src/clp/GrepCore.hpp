@@ -7,8 +7,10 @@
 #include <string>
 #include <string_view>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
+#include <absl/container/flat_hash_set.h>
 #include <string_utils/constants.hpp>
 #include <string_utils/string_utils.hpp>
 
@@ -381,11 +383,12 @@ GrepCore::SubQueryMatchabilityResult GrepCore::generate_logtypes_and_vars_for_su
         return SubQueryMatchabilityResult::WontMatch;
     }
 
-    std::unordered_set<logtype_dictionary_id_t> possible_logtype_ids;
+    absl::flat_hash_set<logtype_dictionary_id_t> possible_logtype_ids;
+    possible_logtype_ids.reserve(possible_logtype_entries.size());
     for (auto const* entry : possible_logtype_entries) {
         possible_logtype_ids.emplace(entry->get_id());
     }
-    sub_query.set_possible_logtypes(possible_logtype_ids);
+    sub_query.set_possible_logtypes(std::move(possible_logtype_ids));
 
     return SubQueryMatchabilityResult::MayMatch;
 }

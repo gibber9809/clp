@@ -147,6 +147,7 @@ if(CLP_BUILD_EXECUTABLES)
         target_link_libraries(clg
                 PRIVATE
                 absl::flat_hash_map
+                absl::flat_hash_set
                 Boost::filesystem Boost::program_options
                 date::date
                 fmt::fmt

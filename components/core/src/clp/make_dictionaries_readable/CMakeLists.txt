@@ -81,6 +81,7 @@ if(CLP_BUILD_EXECUTABLES)
         target_include_directories(make-dictionaries-readable PRIVATE ../../)
         target_link_libraries(make-dictionaries-readable
                 PRIVATE
+                absl::flat_hash_set
                 clp::string_utils
                 Boost::filesystem Boost::program_options
                 date::date
