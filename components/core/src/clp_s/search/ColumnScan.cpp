@@ -8,10 +8,10 @@
 #include <span>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
+#include <absl/container/flat_hash_set.h>
 #include <string_utils/string_utils.hpp>
 #include <ystdlib/containers/Array.hpp>
 #include <ystdlib/error_handling/Result.hpp>
@@ -219,7 +219,7 @@ auto apply_var_string_filter(
         bool is_negated,
         FilterOperation operation,
         std::vector<VariableStringColumnReader*> const& readers,
-        std::unordered_set<variable_dictionary_id_t> const& matching_vars
+        absl::flat_hash_set<variable_dictionary_id_t> const& matching_vars
 ) -> void;
 
 /**
@@ -560,7 +560,7 @@ auto apply_var_string_filter(
         bool is_negated,
         FilterOperation operation,
         std::vector<VariableStringColumnReader*> const& readers,
-        std::unordered_set<variable_dictionary_id_t> const& matching_vars
+        absl::flat_hash_set<variable_dictionary_id_t> const& matching_vars
 ) -> void {
     if (readers.empty()) {
         apply_uniform_filter_result(bitmap, mode, is_negated, false);
