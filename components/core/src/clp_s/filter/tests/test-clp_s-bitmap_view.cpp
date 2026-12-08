@@ -488,3 +488,127 @@ TEST_CASE("BitmapView bitwise operations reject mismatched bit counts", "[clp_s]
     REQUIRE(or_result.has_error());
     REQUIRE(std::errc::invalid_argument == or_result.error());
 }
+
+TEMPLATE_TEST_CASE(
+        "BitmapView visit_*_bits match a reference across full, dense, sparse, and empty "
+        "components",
+        "[clp_s][filter]",
+        uint8_t,
+        uint16_t,
+        uint32_t,
+        uint64_t
+) {
+    constexpr size_t cNumBitsPerComponent{sizeof(TestType) * 8};
+    constexpr TestType cAllBitsSet{std::numeric_limits<TestType>::max()};
+    using BitmapView = clp_s::filter::BitmapView<TestType>;
+
+    // Cycles each component through: every bit set; every bit but one set; one bit set; no bits
+    // set. Visiting set bits then sees full, dense, sparse, and empty components, and visiting
+    // unset bits sees them in the reverse order.
+    std::array<TestType, 4> const cComponentPatterns{
+            cAllBitsSet,
+            static_cast<TestType>(cAllBitsSet & ~TestType{0b10}),
+            TestType{0b100},
+            TestType{}
+    };
+
+    auto const visit_set{GENERATE(true, false)};
+    // Either all components are full-width, or the last one is a partial component.
+    auto const num_bits{GENERATE_COPY(
+            (2 * cComponentPatterns.size()) * cNumBitsPerComponent,
+            ((2 * cComponentPatterns.size()) * cNumBitsPerComponent) + 3
+    )};
+    CAPTURE(visit_set, num_bits);
+
+    auto const num_components{(num_bits + cNumBitsPerComponent - 1) / cNumBitsPerComponent};
+    auto const num_valid_bits_in_last_component{
+            num_bits - ((num_components - 1) * cNumBitsPerComponent)
+    };
+    std::vector<TestType> storage(num_components);
+    for (size_t component_idx{}; component_idx < num_components; ++component_idx) {
+        storage[component_idx] = cComponentPatterns[component_idx % cComponentPatterns.size()];
+    }
+    if (cNumBitsPerComponent != num_valid_bits_in_last_component) {
+        storage.back()
+                &= static_cast<TestType>((TestType{1} << num_valid_bits_in_last_component) - 1);
+    }
+
+    auto const is_bit_set = [&](std::vector<TestType> const& components, size_t bit_idx) -> bool {
+        return 0
+               != (components[bit_idx / cNumBitsPerComponent]
+                   & static_cast<TestType>(TestType{1} << (bit_idx % cNumBitsPerComponent)));
+    };
+    auto const get_new_value = [](size_t bit_idx) -> bool { return 1 != (bit_idx % 3); };
+
+    std::vector<size_t> expected_candidates;
+    for (size_t bit_idx{}; bit_idx < num_bits; ++bit_idx) {
+        if (visit_set == is_bit_set(storage, bit_idx)) {
+            expected_candidates.push_back(bit_idx);
+        }
+    }
+    auto const original_storage{storage};
+
+    auto result{BitmapView::create(storage, num_bits)};
+    REQUIRE_FALSE(result.has_error());
+    auto view{result.value()};
+
+    std::vector<size_t> visited_indices;
+    auto visitor = [&](size_t bit_idx) -> ystdlib::error_handling::Result<bool> {
+        visited_indices.push_back(bit_idx);
+        return get_new_value(bit_idx);
+    };
+    auto const visit_result{
+            visit_set ? view.visit_set_bits(visitor) : view.visit_unset_bits(visitor)
+    };
+    REQUIRE_FALSE(visit_result.has_error());
+
+    REQUIRE(expected_candidates == visited_indices);
+
+    for (size_t bit_idx{}; bit_idx < num_bits; ++bit_idx) {
+        CAPTURE(bit_idx);
+        auto const was_candidate{visit_set == is_bit_set(original_storage, bit_idx)};
+        auto const expected{was_candidate ? get_new_value(bit_idx) : !visit_set};
+        REQUIRE(expected == is_bit_set(storage, bit_idx));
+    }
+    for (size_t bit_idx{num_bits}; bit_idx < num_components * cNumBitsPerComponent; ++bit_idx) {
+        CAPTURE(bit_idx);
+        REQUIRE_FALSE(is_bit_set(storage, bit_idx));
+    }
+}
+
+TEMPLATE_TEST_CASE(
+        "BitmapView visit_*_bits forward visitor errors from a fully visited component",
+        "[clp_s][filter]",
+        uint8_t,
+        uint64_t
+) {
+    constexpr size_t cNumBitsPerComponent{sizeof(TestType) * 8};
+    constexpr size_t cNumBits{3 * cNumBitsPerComponent};
+    constexpr size_t cFailingBitIdx{cNumBitsPerComponent + 5};
+    using BitmapView = clp_s::filter::BitmapView<TestType>;
+
+    auto const visit_set{GENERATE(true, false)};
+    CAPTURE(visit_set);
+
+    std::array<TestType, 3> storage{};
+    auto result{BitmapView::create(storage, cNumBits)};
+    REQUIRE_FALSE(result.has_error());
+    auto view{result.value()};
+    view.set_all_bits(visit_set);
+
+    std::vector<size_t> visited_indices;
+    auto visitor = [&](size_t bit_idx) -> ystdlib::error_handling::Result<bool> {
+        visited_indices.push_back(bit_idx);
+        if (cFailingBitIdx == bit_idx) {
+            return std::errc::io_error;
+        }
+        return true;
+    };
+    auto const visit_result{
+            visit_set ? view.visit_set_bits(visitor) : view.visit_unset_bits(visitor)
+    };
+    REQUIRE(visit_result.has_error());
+    REQUIRE(std::errc::io_error == visit_result.error());
+    REQUIRE(cFailingBitIdx == visited_indices.back());
+    REQUIRE(cFailingBitIdx + 1 == visited_indices.size());
+}

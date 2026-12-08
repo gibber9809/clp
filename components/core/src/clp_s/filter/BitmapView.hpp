@@ -371,6 +371,12 @@ private:
         }
 
         auto const first_bit_idx{component_idx * cNumBitsPerComponent};
+        if (cAllBitsSet == candidates) {
+            // Every bit is visited, so the component's new value is exactly the visitor's results.
+            component = YSTDLIB_ERROR_HANDLING_TRYX(visit_every_bit(first_bit_idx, bit_visitor));
+            return ystdlib::error_handling::success();
+        }
+
         auto new_component{visit_set ? BitmapComponentType{} : old_component};
         for (auto remaining{candidates}; 0 != remaining;
              remaining = static_cast<BitmapComponentType>(remaining & (remaining - 1)))
@@ -391,6 +397,41 @@ private:
         }
         component = new_component;
         return ystdlib::error_handling::success();
+    }
+
+    /**
+     * Visits every bit of a component in ascending index order.
+     *
+     * Unlike the per-candidate loop in `visit_component_bits`, this loop has a fixed trip count and
+     * accumulates the visitor's results using constant shifts, so visits to consecutive bits don't
+     * depend on each other. It's kept out of line so that it doesn't bloat the per-component loop
+     * in `visit_bits`, which measurably slows down bitmaps with few bits to visit.
+     *
+     * @param first_bit_idx The index in the bitmap of the component's first bit.
+     * @param bit_visitor
+     * @return A result containing a component whose bits are the values returned by the visitor for
+     * the corresponding bits, or an error code indicating the failure:
+     * - Forwards `bit_visitor`'s return values on failure.
+     */
+    [[gnu::noinline]] [[nodiscard]] static auto
+    visit_every_bit(size_t first_bit_idx, BitVisitorReq auto& bit_visitor)
+            -> ystdlib::error_handling::Result<BitmapComponentType> {
+        BitmapComponentType visit_results{};
+        for (size_t bit_offset{}; bit_offset < cNumBitsPerComponent; ++bit_offset) {
+            bool const new_value{
+                    YSTDLIB_ERROR_HANDLING_TRYX(bit_visitor(first_bit_idx + bit_offset))
+            };
+            // Shift each result in from the top so that, after the last bit, every result is at
+            // its bit's offset.
+            visit_results = static_cast<BitmapComponentType>(
+                    static_cast<BitmapComponentType>(visit_results >> 1)
+                    | static_cast<BitmapComponentType>(
+                            static_cast<BitmapComponentType>(new_value)
+                            << (cNumBitsPerComponent - 1)
+                    )
+            );
+        }
+        return visit_results;
     }
 
     /**
