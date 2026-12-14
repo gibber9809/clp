@@ -1,6 +1,8 @@
 #ifndef CLP_S_SCHEMAMAP_HPP
 #define CLP_S_SCHEMAMAP_HPP
 
+#include <cstddef>
+#include <cstdint>
 #include <map>
 #include <string>
 
@@ -10,9 +12,6 @@ namespace clp_s {
 class SchemaMap {
 public:
     using schema_map_t = std::map<Schema, int32_t>;
-
-    // Constructor
-    SchemaMap() : m_current_schema_id(0) {}
 
     /**
      * Return a schema's Id and add the schema to the
@@ -31,9 +30,13 @@ public:
     [[nodiscard]] size_t store(std::string const& archives_dir, int compression_level);
 
     /**
-     * Clear the schema map
+     * Clears the schema map and resets schema ID assignment, so that the next schema added is
+     * assigned ID zero.
      */
-    void clear() { m_schema_map.clear(); }
+    auto clear() -> void {
+        m_schema_map.clear();
+        m_current_schema_id = 0;
+    }
 
     /**
      * Get const iterators into the schema map
@@ -48,7 +51,7 @@ public:
     }
 
 private:
-    int32_t m_current_schema_id;
+    int32_t m_current_schema_id{0};
     schema_map_t m_schema_map;
 };
 }  // namespace clp_s

@@ -54,7 +54,7 @@ constexpr auto decompose_archive_version(ArchiveVersion archive_version)
 // define the version
 constexpr uint8_t cArchiveMajorVersion{0};
 constexpr uint8_t cArchiveMinorVersion{7};
-constexpr uint16_t cArchivePatchVersion{0};
+constexpr uint16_t cArchivePatchVersion{1};
 constexpr ArchiveVersion cArchiveVersion{
         make_archive_version(cArchiveMajorVersion, cArchiveMinorVersion, cArchivePatchVersion)
 };
@@ -62,6 +62,9 @@ constexpr ArchiveVersion cArchiveVersion{
 // Format version markers for backwards compatibility.
 constexpr ArchiveVersion cDeprecatedDateStringFormat{make_archive_version(0, 5, 0)};
 constexpr ArchiveVersion cMptNodeCount{make_archive_version(0, 6, 0)};
+// Archives at or above this version guarantee that schema IDs are contiguous and start at zero.
+// Older archives only guarantee that schema IDs are contiguous; they may start above zero.
+constexpr ArchiveVersion cZeroBasedSchemaIds{make_archive_version(0, 7, 1)};
 
 // define the magic number
 constexpr std::array<uint8_t, 4> cStructuredSFAMagicNumber{0xFD, 0x2F, 0xC5, 0x30};

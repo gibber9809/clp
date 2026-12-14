@@ -568,6 +568,7 @@ if(CLP_BUILD_TESTING)
                 tests/test-clp_s-end_to_end.cpp
                 tests/test-clp_s-ffi_sfa_reader.cpp
                 tests/test-clp_s-range_index.cpp
+                tests/test-clp_s-schema_map.cpp
                 tests/test-clp_s-search.cpp
                 tests/test-kql.cpp
                 tests/test-sql.cpp
